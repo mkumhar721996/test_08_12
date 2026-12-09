@@ -1,0 +1,28 @@
+# ADR Index
+
+One line per decision — the rule, not the reasoning. Read the full ADR (`.arc/decisions/ADR-NNNN-*.md`) for context and rationale.
+
+## Accepted — binding rules
+
+| ADR | Category | Status | Rule |
+|---|---|---|---|
+| ADR-0001 | component | accepted | All user-facing screens live in the Web App and reach data only through the HR Payroll API. |
+| ADR-0002 | component | accepted | All reads and writes of HR and payroll data go through the HR Payroll API, which enforces role-based access. |
+| ADR-0003 | component | accepted | Batch payroll runs and payslip generation execute in the Payroll Worker, never inside an API request. |
+| ADR-0005 | component | accepted | All user authentication is done by Okta; the app stores no passwords. |
+| ADR-0006 | component | accepted | All outbound email is sent through the Email Service by the Payroll Worker. |
+| ADR-0007 | component | accepted | Attendance records from biometric systems enter only through the Payroll Worker's import. |
+| ADR-0008 | nfr | accepted | Meet 99.5 % availability of user journeys for up to 10 organizations and 5,000 employees in the MVP. |
+| ADR-0010 | integration_surface | accepted | Users authenticate through Okta using OIDC authorization code with PKCE; the API validates Okta-issued JWTs. |
+| ADR-0011 | integration_surface | accepted | Leave approvals, payroll completion and payslip delivery notifications are sent by email. |
+| ADR-0012 | integration_surface | accepted | The Payroll Worker pulls attendance records from the biometric vendor's API; the systems never call the project. |
+| ADR-0013 | integration_surface | accepted | The Payroll Worker exports a bank payment file for salary disbursement; the system sends no payments itself. |
+| ADR-0015 | cross_cutting | accepted | Every tenant-owned table has a tenant id and row-level security; API requests and worker jobs set the tenant before any query. |
+
+## Proposed — not binding (assumptions awaiting a person's confirmation)
+
+| ADR | Category | Status | Rule |
+|---|---|---|---|
+| ADR-0004 | component | proposed | Only the HR Payroll API and Payroll Worker access the Relational Database. |
+| ADR-0009 | deployment_target | proposed | All components run as containers on AWS in an Indian region for the MVP. |
+| ADR-0014 | cross_cutting | proposed | The MVP implements India's statutory deduction rules only, keeps employee data in an Indian AWS region, and has no accounting integration. |
