@@ -1,0 +1,124 @@
+openapi: 3.0.3
+info:
+  title: HR Payroll API - employee records
+  version: 1.0.0
+security:
+  - oktaJwt: []
+paths:
+  /employees:
+    get:
+      summary: List employees (hr_admin, payroll_admin)
+      parameters:
+        - { name: department, in: query, schema: { type: string } }
+        - { name: q, in: query, description: Case-insensitive match on name, email, job title and employee number, schema: { type: string } }
+      responses:
+        '200': { description: All matching employees, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/EmployeeSummary' } } } } }
+        '403': { description: Role not allowed }
+    post:
+      summary: Create an employee record (hr_admin)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeInput' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Employee' } } } }
+        '400': { description: Department missing or unknown, or other validation failure }
+        '409': { description: Work email already has a record (code duplicate_employee), content: { application/json: { schema: { $ref: '#/components/schemas/Conflict' } } } }
+  /employees/me:
+    get:
+      summary: The caller's own record (any role)
+      responses:
+        '200': { description: The record, content: { application/json: { schema: { $ref: '#/components/schemas/Employee' } } } }
+        '404': { description: No record linked to the caller }
+  /employees/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: View a record; salary, bank account, tax ID and work email are present only for hr_admin and payroll_admin
+      responses:
+        '200': { description: The record, content: { application/json: { schema: { $ref: '#/components/schemas/Employee' } } } }
+        '403': { description: An employee asked for another person's record }
+        '404': { description: Not found }
+    patch:
+      summary: Edit a record (hr_admin); a changed department or manager is written to the change history
+      requestBody:
+        content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeInput' } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Employee' } } } }
+        '409': { description: Record has left (code record_left) or email taken (code duplicate_employee), content: { application/json: { schema: { $ref: '#/components/schemas/Conflict' } } } }
+  /employees/{id}/history:
+    get:
+      summary: Department and manager change history (hr_admin only)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Newest first, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/EmployeeChange' } } } } }
+        '403': { description: Not an HR admin }
+  /departments:
+    get:
+      summary: Departments for the filter and form (hr_admin, payroll_admin)
+      responses:
+        '200': { description: Departments, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Ref' } } } } }
+components:
+  securitySchemes:
+    oktaJwt: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Ref:
+      type: object
+      required: [id, name]
+      properties: { id: { type: string }, name: { type: string } }
+    EmployeeSummary:
+      type: object
+      required: [id, employeeNumber, fullName, jobTitle, status, department, manager]
+      properties:
+        id: { type: string }
+        employeeNumber: { type: string }
+        fullName: { type: string }
+        jobTitle: { type: string }
+        status: { type: string, enum: [active, left] }
+        department: { $ref: '#/components/schemas/Ref' }
+        manager: { allOf: [{ $ref: '#/components/schemas/Ref' }], nullable: true }
+    Employee:
+      allOf:
+        - $ref: '#/components/schemas/EmployeeSummary'
+        - type: object
+          required: [employmentType, startDate, endDate]
+          properties:
+            employmentType: { type: string, enum: [full_time, part_time, contract] }
+            startDate: { type: string, format: date }
+            endDate: { type: string, format: date, nullable: true }
+            workEmail: { type: string }
+            salary: { type: number, nullable: true }
+            bankAccount: { type: string, nullable: true }
+            taxId: { type: string, nullable: true }
+    EmployeeInput:
+      type: object
+      required: [fullName, workEmail, jobTitle, employmentType, startDate, departmentId]
+      properties:
+        fullName: { type: string }
+        workEmail: { type: string }
+        jobTitle: { type: string }
+        employmentType: { type: string, enum: [full_time, part_time, contract] }
+        startDate: { type: string, format: date }
+        departmentId: { type: string }
+        managerId: { type: string, nullable: true }
+        salary: { type: number }
+        bankAccount: { type: string }
+        taxId: { type: string }
+    EmployeeChange:
+      type: object
+      required: [field, previousValue, newValue, changedBy, changedAt]
+      properties:
+        field: { type: string, enum: [department, manager] }
+        previousValue: { type: string, nullable: true }
+        newValue: { type: string, nullable: true }
+        changedBy: { type: string }
+        changedAt: { type: string, format: date-time }
+    Conflict:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, enum: [duplicate_employee, record_left] }
+        message: { type: string }
+        existingId: { type: string }
+        existingEmployeeNumber: { type: string }
+        existingName: { type: string }

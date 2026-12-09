@@ -1,1 +1,22 @@
 @import "tailwindcss";
+@import "../design/tokens.css";
+@import "../design/prototype-utils.css";
+
+/* Employee screens: helpers the design kit does not cover, written on tokens only. */
+.kv { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: var(--space-1) var(--space-2); margin: 0; }
+.kv dt { color: var(--color-fg-muted); font-weight: var(--font-weight-medium); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.rec-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.empno { font-family: var(--font-family-mono); font-size: var(--font-size-sm); color: var(--color-fg-muted); }
+.row-link { color: var(--color-fg); font-weight: var(--font-weight-medium); text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; text-align: left; }
+.row-link:hover { color: var(--color-primary-text); text-decoration: underline; }
+.row-left td { color: var(--color-fg-muted); }
+.skel-row { height: var(--density-row-height); }
+.skel-block { height: var(--space-10); }
+.grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--density-gap); }
+.table-wrap { overflow-x: auto; }
+.form-page .form-actions { position: static; margin-top: var(--space-2); }
+.form-page form { display: flex; flex-direction: column; gap: var(--density-gap); }
+.toolbar .field { min-width: 0; flex: 1 1 14rem; }
+.crumb { color: var(--color-fg-muted); font-size: var(--font-size-sm); margin-bottom: var(--space-1); }
+.crumb a { color: var(--color-fg-muted); }
