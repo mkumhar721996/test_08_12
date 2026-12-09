@@ -9,17 +9,19 @@ components:
     base_port: 8080
     ready_check:
       url: http://localhost:{port}/
+    e2e_command: cd apps/api && npm run test:e2e
+    install_command: cd apps/api && npm install {name}@{version}
   comp_payroll_worker:
     mode: local
     test_command: cd apps/worker && npm test
     build_command: cd apps/worker && npm run build
-    start_command: cd apps/worker && npm run build && HOST={host} PORT={port} node
-      dist/main.js
+    start_command: cd apps/worker && npm run build && HOST={host} PORT={port} node dist/main.js
     devloop_command: cd apps/worker && npm run typecheck && npm test
     port_env: COMP_PAYROLL_WORKER_PORT
     base_port: 8081
     ready_check:
       url: http://localhost:{port}/
+    install_command: cd apps/worker && npm install {name}@{version}
   comp_web_app:
     mode: local
     e2e_command: cd apps/web && npm run e2e
@@ -32,17 +34,16 @@ components:
     ready_check:
       url: http://localhost:{port}/
     primary: true
+    install_command: cd apps/web && npm install {name}@{version}
 commands:
-  test: (cd apps/api && npm test) && (cd apps/worker && npm test) && (cd apps/web
-    && npm test)
-  build: (cd apps/api && npm run build) && (cd apps/worker && npm run build) && (cd
-    apps/web && npm run build)
-  devloop: (cd apps/api && npm run devloop) && (cd apps/worker && npm run typecheck
-    && npm test) && (cd apps/web && npm run devloop)
+  test: (cd apps/api && npm test) && (cd apps/worker && npm test) && (cd apps/web && npm test)
+  build: (cd apps/api && npm run build) && (cd apps/worker && npm run build) && (cd apps/web && npm run build)
+  devloop: (cd apps/api && npm run devloop) && (cd apps/worker && npm run typecheck && npm test) && (cd apps/web && npm run devloop)
 ui_tests:
   framework: playwright
   command: cd apps/web && npx --no-install playwright test
-setup_command: (cd apps/api && npm ci) && (cd apps/web && npm ci) && (cd apps/worker
-  && npm ci)
+setup_command: (cd apps/api && npm ci) && (cd apps/web && npm ci) && (cd apps/worker && npm ci)
 toolchain:
   node: '22'
+package_install_commands:
+  npm: npm install {name}@{version}
