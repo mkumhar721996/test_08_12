@@ -1,0 +1,184 @@
+version: 2
+components:
+  comp_web_app:
+    name: Web App
+    repo_ref: conn-github-0bc0f449620d481c9d76cb184421afd8
+    kind: web_ui
+    directory: apps/web
+    integrations:
+    - to: comp_hr_payroll_api
+      interaction: sync
+      via: http
+      status: planned
+      evidence: UI calls the API
+      label: HTTPS/JSON
+    - to: comp_identity_provider
+      interaction: sync
+      via: http
+      auth:
+        scheme: oidc
+        idp: comp_identity_provider
+      status: planned
+      evidence: 'Accepted: Okta'
+      label: OIDC login
+    zone: client
+    rule: All user-facing screens live in the Web App and reach data only through
+      the HR Payroll API.
+    adr: ADR-0001
+    stack:
+      choices:
+        styling: Tailwind CSS
+        language: TypeScript
+        framework: React with Vite
+        package_manager: npm
+        testing_tool_e2e: Playwright
+        testing_tool_unit: Vitest
+  comp_hr_payroll_api:
+    name: HR Payroll API
+    repo_ref: conn-github-0bc0f449620d481c9d76cb184421afd8
+    kind: api_service
+    directory: apps/api
+    integrations:
+    - to: comp_relational_database
+      interaction: sync
+      via: postgresql
+      status: planned
+      evidence: API persists data
+      label: SQL
+    - to: comp_payroll_worker
+      interaction: async
+      via: http
+      status: planned
+      evidence: API triggers payroll runs asynchronously
+      label: job payload
+    - to: comp_identity_provider
+      interaction: sync
+      via: http
+      auth:
+        scheme: jwt
+        idp: comp_identity_provider
+      status: planned
+      evidence: 'Accepted: Okta'
+      label: token validation
+    zone: application
+    rule: All reads and writes of HR and payroll data go through the HR Payroll API,
+      which enforces role-based access.
+    adr: ADR-0002
+    stack:
+      choices:
+        language: TypeScript
+        framework: NestJS
+        package_manager: npm
+        testing_tool_unit: Jest
+  comp_payroll_worker:
+    name: Payroll Worker
+    repo_ref: conn-github-0bc0f449620d481c9d76cb184421afd8
+    kind: worker
+    directory: apps/worker
+    integrations:
+    - to: comp_relational_database
+      interaction: shared-storage
+      via: postgresql
+      status: planned
+      evidence: worker reads and writes payroll data
+      label: SQL
+    - to: comp_email_service
+      interaction: async
+      status: planned
+      evidence: Email notifications (leave approvals, payroll completion, payslip
+        delivery)
+      label: email
+    - to: comp_biometric_attendance_system
+      interaction: sync
+      via: http
+      status: planned
+      evidence: 'Accepted: Worker pulls from the vendor API'
+      label: vendor API pull
+    - to: external:bank-payment-file
+      interaction: async
+      via: file export
+      status: planned
+      evidence: Bank payment file export for salary disbursement
+    zone: application
+    rule: Batch payroll runs and payslip generation execute in the Payroll Worker,
+      never inside an API request.
+    adr: ADR-0003
+    stack:
+      choices:
+        language: TypeScript
+        framework: NestJS standalone application
+        package_manager: npm
+        testing_tool_unit: Jest
+  comp_relational_database:
+    name: Relational Database
+    repo_ref: conn-github-0bc0f449620d481c9d76cb184421afd8
+    kind: infrastructure
+    zone: data
+    rule: Only the HR Payroll API and Payroll Worker access the Relational Database.
+    adr: ADR-0004
+    stack:
+      choices:
+        managed_service: PostgreSQL
+  comp_identity_provider:
+    name: Identity Provider
+    repo_ref: conn-github-0bc0f449620d481c9d76cb184421afd8
+    kind: managed_service
+    integrations:
+    - to: external:okta
+      interaction: sync
+      via: http
+      auth:
+        scheme: oidc
+        idp: comp_identity_provider
+      status: planned
+      evidence: 'Accepted: Okta'
+    identity:
+      provider: okta
+      hosting: managed
+      protocols:
+      - oidc
+      - oauth2
+      - jwt
+      flows:
+      - authorization_code_pkce
+      token: jwt
+      user_store: provider
+    zone: external
+    rule: All user authentication is done by Okta; the app stores no passwords.
+    adr: ADR-0005
+    stack:
+      choices:
+        managed_service: Okta
+  comp_email_service:
+    name: Email Service
+    repo_ref: conn-github-0bc0f449620d481c9d76cb184421afd8
+    kind: managed_service
+    integrations:
+    - to: external:email-service
+      interaction: async
+      status: planned
+      evidence: Email notifications (leave approvals, payroll completion, payslip
+        delivery)
+    zone: external
+    rule: All outbound email is sent through the Email Service by the Payroll Worker.
+    adr: ADR-0006
+    stack:
+      choices:
+        managed_service: Amazon SES
+  comp_biometric_attendance_system:
+    name: Biometric Attendance System
+    repo_ref: conn-github-0bc0f449620d481c9d76cb184421afd8
+    kind: managed_service
+    integrations:
+    - to: external:biometric-attendance-systems
+      interaction: sync
+      via: http
+      status: planned
+      evidence: 'Accepted: Worker pulls from the vendor API'
+    zone: external
+    rule: Attendance records from biometric systems enter only through the Payroll
+      Worker's import.
+    adr: ADR-0007
+    stack:
+      choices:
+        managed_service: Customer-owned biometric attendance systems (vendor varies)

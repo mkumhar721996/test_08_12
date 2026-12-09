@@ -1,0 +1,331 @@
+schema: 1
+revision: 1
+based_on:
+  revision: null
+  ref: ''
+provenance:
+  source: architecture-bootstrap
+  work_item_id: TEST-09-12-CHORE-002
+  run_id: run_26901ccc99b0
+  ref: run:run_26901ccc99b0
+nodes:
+- id: component:biometric-attendance-system
+  name: Biometric Attendance System
+  kind: managed_service
+  layer: services
+  zone: external
+  repo: conn-github-0bc0f449620d481c9d76cb184421afd8
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: Customer-owned biometric attendance devices or systems that are the source of attendance
+    records imported into the system.
+  serves: []
+  rule: Attendance records from biometric systems enter only through the Payroll Worker's import.
+  adrs:
+  - ADR-0007
+  status: existing
+  external: false
+- id: component:email-service
+  name: Email Service
+  kind: managed_service
+  layer: services
+  zone: external
+  repo: conn-github-0bc0f449620d481c9d76cb184421afd8
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: 'Sends email notifications: leave approvals, payroll completion and payslip delivery.
+    Product not yet chosen.'
+  serves: []
+  rule: All outbound email is sent through the Email Service by the Payroll Worker.
+  adrs:
+  - ADR-0006
+  status: existing
+  external: false
+- id: component:hr-payroll-api
+  name: HR Payroll API
+  kind: api_service
+  layer: apis
+  zone: application
+  repo: conn-github-0bc0f449620d481c9d76cb184421afd8
+  directory: apps/api
+  owner: ''
+  tech: {}
+  responsibility: Business logic and authorization for employee records, attendance, leave, payroll calculation
+    rules, statutory deductions and payslip access.
+  serves: []
+  rule: All reads and writes of HR and payroll data go through the HR Payroll API, which enforces role-based
+    access.
+  adrs:
+  - ADR-0002
+  status: existing
+  external: false
+- id: component:identity-provider
+  name: Identity Provider
+  kind: managed_service
+  layer: services
+  zone: external
+  repo: conn-github-0bc0f449620d481c9d76cb184421afd8
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: Okta signs in all users (HR admins, payroll, managers, employees) and issues tokens
+    carrying their roles.
+  serves: []
+  rule: All user authentication is done by Okta; the app stores no passwords.
+  adrs:
+  - ADR-0005
+  status: existing
+  external: false
+- id: component:payroll-worker
+  name: Payroll Worker
+  kind: worker
+  layer: workers
+  zone: application
+  repo: conn-github-0bc0f449620d481c9d76cb184421afd8
+  directory: apps/worker
+  owner: ''
+  tech: {}
+  responsibility: 'Background jobs: payroll runs, statutory deduction calculation, payslip generation
+    and notifications.'
+  serves: []
+  rule: Batch payroll runs and payslip generation execute in the Payroll Worker, never inside an API request.
+  adrs:
+  - ADR-0003
+  status: existing
+  external: false
+- id: component:relational-database
+  name: Relational Database
+  kind: infrastructure
+  layer: services
+  zone: data
+  repo: conn-github-0bc0f449620d481c9d76cb184421afd8
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: System of record for employees, attendance, leave, payroll runs, deductions and payslips;
+    runs on PostgreSQL (proposed, Amazon RDS on AWS).
+  serves: []
+  rule: Only the HR Payroll API and Payroll Worker access the Relational Database.
+  adrs:
+  - ADR-0004
+  status: existing
+  external: false
+- id: component:web-app
+  name: Web App
+  kind: web_ui
+  layer: clients
+  zone: client
+  repo: conn-github-0bc0f449620d481c9d76cb184421afd8
+  directory: apps/web
+  owner: ''
+  tech: {}
+  responsibility: 'Browser UI with role-based views: HR administration, payroll processing, manager approvals,
+    and the employee self-service portal (records, attendance, leave, payslips).'
+  serves: []
+  rule: All user-facing screens live in the Web App and reach data only through the HR Payroll API.
+  adrs:
+  - ADR-0001
+  status: existing
+  external: false
+- id: external:bank-payment-file
+  name: Bank Payment File
+  kind: external_system
+  layer: other
+  zone: external
+  repo: ''
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: ''
+  serves: []
+  rule: ''
+  adrs: []
+  status: existing
+  external: true
+- id: external:biometric-attendance-systems
+  name: Biometric Attendance Systems
+  kind: external_system
+  layer: other
+  zone: external
+  repo: ''
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: ''
+  serves: []
+  rule: ''
+  adrs: []
+  status: existing
+  external: true
+- id: external:email-service
+  name: Email Service
+  kind: external_system
+  layer: other
+  zone: external
+  repo: ''
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: 'Sends email notifications: leave approvals, payroll completion and payslip delivery.
+    Product not yet chosen.'
+  serves: []
+  rule: ''
+  adrs: []
+  status: existing
+  external: true
+- id: external:okta
+  name: Okta
+  kind: external_system
+  layer: other
+  zone: external
+  repo: ''
+  directory: ''
+  owner: ''
+  tech: {}
+  responsibility: ''
+  serves: []
+  rule: ''
+  adrs: []
+  status: existing
+  external: true
+edges:
+- id: component:biometric-attendance-system>external:biometric-attendance-systems
+  from: component:biometric-attendance-system
+  to: external:biometric-attendance-systems
+  kind: sync
+  protocol: http
+  direction: forward
+  label: ''
+  status: existing
+  adrs:
+  - ADR-0007
+- id: component:email-service>external:email-service
+  from: component:email-service
+  to: external:email-service
+  kind: sync
+  protocol: ''
+  direction: forward
+  label: ''
+  status: existing
+  adrs:
+  - ADR-0006
+- id: component:hr-payroll-api>component:identity-provider
+  from: component:hr-payroll-api
+  to: component:identity-provider
+  kind: sync
+  protocol: http
+  direction: forward
+  label: token validation
+  status: planned
+  adrs:
+  - ADR-0002
+  - ADR-0005
+- id: component:hr-payroll-api>component:payroll-worker
+  from: component:hr-payroll-api
+  to: component:payroll-worker
+  kind: async
+  protocol: ''
+  direction: forward
+  label: job payload
+  status: planned
+  adrs:
+  - ADR-0002
+  - ADR-0003
+- id: component:hr-payroll-api>component:relational-database
+  from: component:hr-payroll-api
+  to: component:relational-database
+  kind: sync
+  protocol: ''
+  direction: forward
+  label: SQL
+  status: planned
+  adrs:
+  - ADR-0002
+  - ADR-0004
+- id: component:identity-provider>external:okta
+  from: component:identity-provider
+  to: external:okta
+  kind: sync
+  protocol: http
+  direction: forward
+  label: ''
+  status: existing
+  adrs:
+  - ADR-0005
+- id: component:payroll-worker>component:biometric-attendance-system
+  from: component:payroll-worker
+  to: component:biometric-attendance-system
+  kind: sync
+  protocol: http
+  direction: forward
+  label: vendor API pull
+  status: planned
+  adrs:
+  - ADR-0003
+  - ADR-0007
+- id: component:payroll-worker>component:email-service
+  from: component:payroll-worker
+  to: component:email-service
+  kind: async
+  protocol: ''
+  direction: forward
+  label: email
+  status: planned
+  adrs:
+  - ADR-0003
+  - ADR-0006
+- id: component:payroll-worker>component:relational-database
+  from: component:payroll-worker
+  to: component:relational-database
+  kind: shared-storage
+  protocol: ''
+  direction: forward
+  label: SQL
+  status: planned
+  adrs:
+  - ADR-0003
+  - ADR-0004
+- id: component:payroll-worker>external:bank-payment-file
+  from: component:payroll-worker
+  to: external:bank-payment-file
+  kind: sync
+  protocol: file export
+  direction: forward
+  label: ''
+  status: existing
+  adrs:
+  - ADR-0003
+- id: component:web-app>component:hr-payroll-api
+  from: component:web-app
+  to: component:hr-payroll-api
+  kind: sync
+  protocol: http
+  direction: forward
+  label: HTTPS/JSON
+  status: planned
+  adrs:
+  - ADR-0001
+  - ADR-0002
+- id: component:web-app>component:identity-provider
+  from: component:web-app
+  to: component:identity-provider
+  kind: sync
+  protocol: http
+  direction: forward
+  label: OIDC login
+  status: planned
+  adrs:
+  - ADR-0001
+  - ADR-0005
+boundaries: []
+history:
+- revision: 1
+  based_on:
+    revision: null
+    ref: ''
+  source: architecture-bootstrap
+  work_item_id: TEST-09-12-CHORE-002
+  run_id: run_26901ccc99b0
+  ref: run:run_26901ccc99b0
