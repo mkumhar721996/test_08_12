@@ -7,6 +7,9 @@ export interface Department {
 /** Thrown by a repository when the unique (tenant, lower(name)) index rejects a name. */
 export class DuplicateNameError extends Error {}
 
+/** Thrown by a repository when the foreign key rejects deleting a department that has employees. */
+export class DepartmentHasEmployeesError extends Error {}
+
 export interface DepartmentsRepository {
   list(): Promise<Department[]>;
   create(name: string): Promise<Department>;

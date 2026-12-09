@@ -2,9 +2,15 @@ import { Inject, Injectable, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import { DbService } from '../db/db.service';
 import { Principal } from '../auth/principal';
-import { Department, DepartmentsRepository, DuplicateNameError } from './departments.repository';
+import {
+  Department,
+  DepartmentHasEmployeesError,
+  DepartmentsRepository,
+  DuplicateNameError,
+} from './departments.repository';
 
 const UNIQUE_VIOLATION = '23505';
+const FOREIGN_KEY_VIOLATION = '23503';
 
 /** Request-scoped: every query runs for the tenant of the signed-in principal (ADR-0015). */
 @Injectable({ scope: Scope.REQUEST })
@@ -48,11 +54,16 @@ export class PgDepartmentsRepository implements DepartmentsRepository {
     });
   }
 
-  remove(id: string): Promise<boolean> {
-    return this.db.withTenant(this.request.principal.tenantId, async (c) => {
-      const result = await c.query('delete from departments where id = $1', [id]);
-      return (result.rowCount ?? 0) > 0;
-    });
+  async remove(id: string): Promise<boolean> {
+    try {
+      return await this.db.withTenant(this.request.principal.tenantId, async (c) => {
+        const result = await c.query('delete from departments where id = $1', [id]);
+        return (result.rowCount ?? 0) > 0;
+      });
+    } catch (e) {
+      if ((e as { code?: string }).code === FOREIGN_KEY_VIOLATION) throw new DepartmentHasEmployeesError();
+      throw e;
+    }
   }
 
   private async write<T>(fn: Parameters<DbService['withTenant']>[1]): Promise<T> {

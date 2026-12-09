@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import {
   DEPARTMENTS_REPOSITORY,
   Department,
+  DepartmentHasEmployeesError,
   DepartmentsRepository,
   DuplicateNameError,
 } from './departments.repository';
@@ -42,13 +43,19 @@ export class DepartmentsService {
   async remove(id: string): Promise<void> {
     const dept = (await this.repo.list()).find((d) => d.id === id);
     if (!dept) throw this.notFound();
-    if (dept.employeeCount > 0) {
-      throw new ConflictException({
-        code: 'has_employees',
-        message: 'A department with employees can’t be deleted.',
-      });
+    if (dept.employeeCount > 0) throw this.hasEmployees();
+    try {
+      if (!(await this.repo.remove(id))) throw this.notFound();
+    } catch (e) {
+      throw e instanceof DepartmentHasEmployeesError ? this.hasEmployees() : e;
     }
-    if (!(await this.repo.remove(id))) throw this.notFound();
+  }
+
+  private hasEmployees(): ConflictException {
+    return new ConflictException({
+      code: 'has_employees',
+      message: 'A department with employees can’t be deleted.',
+    });
   }
 
   private cleanName(raw: unknown): string {

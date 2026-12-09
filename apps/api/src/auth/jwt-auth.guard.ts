@@ -18,12 +18,14 @@ export class JwtAuthGuard implements CanActivate {
 
   private async verify(token: string): Promise<Principal> {
     const issuer = process.env.OKTA_ISSUER;
-    if (!issuer) throw new UnauthorizedException();
+    const audience = process.env.OKTA_AUDIENCE;
+    if (!issuer || !audience) throw new UnauthorizedException();
     this.jwks ??= createRemoteJWKSet(new URL(`${issuer.replace(/\/$/, '')}/v1/keys`));
     try {
       const { payload } = await jwtVerify(token, this.jwks, {
         issuer,
-        audience: process.env.OKTA_AUDIENCE,
+        audience,
+        algorithms: ['RS256'],
       });
       const { sub, tenant_id: tenantId, role } = payload as Record<string, unknown>;
       if (typeof sub !== 'string' || typeof tenantId !== 'string' || !ROLES.includes(role as Role)) {

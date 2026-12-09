@@ -1,4 +1,4 @@
-import { DuplicateNameError, Department, DepartmentsRepository } from './departments.repository';
+import { DepartmentHasEmployeesError, DuplicateNameError, Department, DepartmentsRepository } from './departments.repository';
 import { DepartmentsService } from './departments.service';
 
 class FakeRepository implements DepartmentsRepository {
@@ -113,6 +113,15 @@ describe('DepartmentsService', () => {
       response: { code: 'has_employees' },
     });
     expect(await service.list()).toHaveLength(1);
+  });
+
+  it('maps an employee-added-during-delete race to has_employees', async () => {
+    const { id } = await service.create('Engineering');
+    jest.spyOn(repo, 'remove').mockRejectedValue(new DepartmentHasEmployeesError());
+    await expect(service.remove(id)).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'has_employees' },
+    });
   });
 
   it('rejects deleting an unknown department with 404', async () => {
