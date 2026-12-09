@@ -1,0 +1,101 @@
+openapi: 3.0.3
+info:
+  title: HR Payroll API - departments
+  version: 1.0.0
+servers:
+  - url: /api
+security:
+  - bearerAuth: []
+paths:
+  /departments:
+    get:
+      summary: List departments (hr_admin, payroll_admin)
+      responses:
+        '200':
+          description: All departments of the tenant, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [departments, canManage]
+                properties:
+                  departments:
+                    type: array
+                    items: { $ref: '#/components/schemas/Department' }
+                  canManage: { type: boolean }
+        '401': { description: Missing or invalid token }
+        '403': { description: Role not allowed }
+    post:
+      summary: Add a department (hr_admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DepartmentName' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Department' }
+        '400': { $ref: '#/components/responses/FieldError' }
+        '401': { description: Missing or invalid token }
+        '403': { description: Role not allowed }
+        '409': { $ref: '#/components/responses/FieldError' }
+  /departments/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Rename a department (hr_admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DepartmentName' }
+      responses:
+        '200':
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Department' }
+        '400': { $ref: '#/components/responses/FieldError' }
+        '401': { description: Missing or invalid token }
+        '403': { description: Role not allowed }
+        '404': { description: Unknown department }
+        '409': { $ref: '#/components/responses/FieldError' }
+    delete:
+      summary: Delete a department with no employees (hr_admin)
+      responses:
+        '204': { description: Deleted }
+        '401': { description: Missing or invalid token }
+        '403': { description: Role not allowed }
+        '404': { description: Unknown department }
+        '409':
+          description: The department has employees (code has_employees)
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    FieldError:
+      description: Validation failure (code blank or duplicate)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              field: { type: string, example: name }
+              code: { type: string, enum: [blank, duplicate] }
+              message: { type: string }
+  schemas:
+    DepartmentName:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+    Department:
+      type: object
+      required: [id, name, employeeCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        employeeCount: { type: integer, minimum: 0 }

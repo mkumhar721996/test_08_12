@@ -1,7 +1,9 @@
+import { DepartmentsPage } from './departments/DepartmentsPage'
+import { setAccessTokenProvider } from './departments/api'
+
+// Okta sign-in is not part of this story; the token is supplied from the environment until it lands.
+setAccessTokenProvider(async () => import.meta.env.VITE_ACCESS_TOKEN ?? '')
+
 export default function App() {
-  return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-50">
-      <h1 className="text-3xl font-bold text-slate-900">Web App</h1>
-    </main>
-  )
+  return <DepartmentsPage />
 }
