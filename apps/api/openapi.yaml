@@ -1,0 +1,55 @@
+openapi: 3.0.3
+info:
+  title: HR Payroll API
+  version: 0.1.0
+paths:
+  /organizations:
+    get:
+      summary: List the organizations the caller may view
+      responses:
+        '200':
+          description: Viewable organizations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Organization' }
+  /organizations/{id}:
+    get:
+      summary: Organization detail, with the assigned Fundraising Consultant when the caller may see it
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Organization detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrganizationDetail' }
+        '404':
+          description: Unknown organization, or one the caller may not view
+components:
+  schemas:
+    Organization:
+      type: object
+      required: [id, name, fundraisingConsultantId]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        fundraisingConsultantId: { type: string, nullable: true }
+    FundraisingConsultant:
+      type: object
+      required: [fullName, email, phone]
+      properties:
+        fullName: { type: string }
+        email: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+    OrganizationDetail:
+      allOf:
+        - $ref: '#/components/schemas/Organization'
+        - type: object
+          properties:
+            fundraisingConsultant:
+              description: Object when assigned, null when unassigned, omitted when the caller may not see it
+              nullable: true
+              allOf:
+                - $ref: '#/components/schemas/FundraisingConsultant'

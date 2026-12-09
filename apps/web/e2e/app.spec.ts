@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
-test('home page shows the heading', async ({ page }) => {
+test('home page shows the organizations heading', async ({ page }) => {
+  await page.route('**/organizations', (route) => route.fulfill({ json: [] }))
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Web App' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Organizations' })).toBeVisible()
 })
