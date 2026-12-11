@@ -1,0 +1,128 @@
+openapi: 3.0.3
+info:
+  title: HR Payroll API - defects
+  version: 0.1.0
+paths:
+  /defects:
+    post:
+      summary: Report a defect
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDefect'
+      responses:
+        '201':
+          description: The stored defect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Defect'
+        '400':
+          description: A required field is empty, a level is not offered, or the component is unknown
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrors'
+  /defects/{id}:
+    get:
+      summary: Open a defect
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The defect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Defect'
+        '404':
+          description: No defect has this id
+  /defect-components:
+    get:
+      summary: List the project / component choices
+      responses:
+        '200':
+          description: Components
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DefectComponent'
+components:
+  schemas:
+    CreateDefect:
+      type: object
+      required: [title, description, componentId]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        componentId:
+          type: string
+          format: uuid
+        severity:
+          type: string
+          nullable: true
+          enum: [Critical, Major, Minor, Trivial]
+        priority:
+          type: string
+          nullable: true
+          enum: [High, Medium, Low]
+    Defect:
+      type: object
+      required: [id, number, title, description, componentId, component, severity, priority, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        componentId:
+          type: string
+          format: uuid
+        component:
+          type: string
+          description: Display label, "<project> / <component>"
+        severity:
+          type: string
+          nullable: true
+          enum: [Critical, Major, Minor, Trivial]
+        priority:
+          type: string
+          nullable: true
+          enum: [High, Medium, Low]
+        createdAt:
+          type: string
+          format: date-time
+    DefectComponent:
+      type: object
+      required: [id, project, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        project:
+          type: string
+        name:
+          type: string
+    ValidationErrors:
+      type: object
+      required: [errors]
+      properties:
+        errors:
+          type: object
+          additionalProperties:
+            type: string
