@@ -3,6 +3,7 @@ import {
   ExecutionContext,
   Inject,
   Injectable,
+  Logger,
   Optional,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -17,6 +18,7 @@ export const JWKS_RESOLVER = Symbol('JWKS_RESOLVER');
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
+  private readonly logger = new Logger(JwtAuthGuard.name);
   private remote?: JWTVerifyGetKey;
 
   constructor(@Optional() @Inject(JWKS_RESOLVER) private readonly resolver?: JWTVerifyGetKey) {}
@@ -39,7 +41,10 @@ export class JwtAuthGuard implements CanActivate {
       }
       req.user = { subject: payload.sub, tenantId } satisfies AuthenticatedUser;
       return true;
-    } catch {
+    } catch (err) {
+      if (!(err instanceof UnauthorizedException)) {
+        this.logger.warn(`JWT verification failed: ${err instanceof Error ? err.message : 'unknown'}`);
+      }
       throw new UnauthorizedException();
     }
   }

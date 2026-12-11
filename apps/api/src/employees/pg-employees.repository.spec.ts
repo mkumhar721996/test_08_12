@@ -49,10 +49,49 @@ describe('PgEmployeesRepository', () => {
   });
 });
 
+describe('PgEmployeesRepository defence in depth', () => {
+  it('filters by tenant_id as well as okta_subject', async () => {
+    const queries: { sql: string; params?: unknown[] }[] = [];
+    const client = {
+      query: jest.fn(async (sql: string, params?: unknown[]) => {
+        queries.push({ sql, params });
+        return { rows: [] };
+      }),
+      release: jest.fn(),
+    };
+    const repo = new PgEmployeesRepository({ connect: async () => client } as never);
+    await repo.findByOkta('t1', 'okta|amara');
+    await repo.updateContact('t1', 'okta|amara', { phone: '1', personalEmail: 'a@b.co', address: 'x' });
+    const data = queries.filter((q) => /^\s*(SELECT id|UPDATE)/.test(q.sql));
+    expect(data).toHaveLength(2);
+    for (const q of data) {
+      expect(q.sql).toMatch(/tenant_id = \$/);
+      expect(q.params).toContain('t1');
+    }
+  });
+
+  it('surfaces the original error when ROLLBACK itself fails', async () => {
+    const client = {
+      query: jest.fn(async (sql: string) => {
+        if (sql.startsWith('SELECT id')) throw new Error('original');
+        if (sql === 'ROLLBACK') throw new Error('rollback failed');
+        return { rows: [] };
+      }),
+      release: jest.fn(),
+    };
+    const repo = new PgEmployeesRepository({ connect: async () => client } as never);
+    await expect(repo.findByOkta('t1', 'x')).rejects.toThrow('original');
+    expect(client.release).toHaveBeenCalled();
+  });
+});
+
 describe('001_employees.sql', () => {
   const sql = readFileSync(join(__dirname, '../../migrations/001_employees.sql'), 'utf8');
   it('enables row-level security with a tenant_id policy', () => {
     expect(sql).toContain('ENABLE ROW LEVEL SECURITY');
     expect(sql).toMatch(/CREATE POLICY[\s\S]*tenant_id/);
+  });
+  it('forces row-level security so the table owner cannot bypass it', () => {
+    expect(sql).toContain('FORCE ROW LEVEL SECURITY');
   });
 });

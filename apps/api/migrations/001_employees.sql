@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS employees (
 );
 
 ALTER TABLE employees ENABLE ROW LEVEL SECURITY;
+-- FORCE applies the policy to the table owner too. The API must still connect
+-- as a non-superuser role (superusers and BYPASSRLS roles ignore RLS).
+ALTER TABLE employees FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS employees_tenant_isolation ON employees;
 CREATE POLICY employees_tenant_isolation ON employees

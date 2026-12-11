@@ -21,8 +21,8 @@ export class PgEmployeesRepository implements EmployeesRepository {
   findByOkta(tenantId: string, subject: string): Promise<EmployeeRow | null> {
     return this.inTenant(tenantId, async (client) => {
       const res = await client.query(
-        `SELECT ${COLUMNS} FROM employees WHERE okta_subject = $1`,
-        [subject],
+        `SELECT ${COLUMNS} FROM employees WHERE okta_subject = $1 AND tenant_id = $2`,
+        [subject, tenantId],
       );
       return (res.rows[0] as EmployeeRow | undefined) ?? null;
     });
@@ -36,8 +36,8 @@ export class PgEmployeesRepository implements EmployeesRepository {
     return this.inTenant(tenantId, async (client) => {
       const res = await client.query(
         `UPDATE employees SET phone = $2, personal_email = $3, address = $4
-         WHERE okta_subject = $1 RETURNING ${COLUMNS}`,
-        [subject, contact.phone, contact.personalEmail, contact.address],
+         WHERE okta_subject = $1 AND tenant_id = $5 RETURNING ${COLUMNS}`,
+        [subject, contact.phone, contact.personalEmail, contact.address, tenantId],
       );
       return (res.rows[0] as EmployeeRow | undefined) ?? null;
     });
@@ -55,7 +55,8 @@ export class PgEmployeesRepository implements EmployeesRepository {
       await client.query('COMMIT');
       return result;
     } catch (err) {
-      await client.query('ROLLBACK');
+      // A failed ROLLBACK must not mask the original error.
+      await client.query('ROLLBACK').catch(() => undefined);
       throw err;
     } finally {
       client.release();
